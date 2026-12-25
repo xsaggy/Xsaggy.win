@@ -1,0 +1,81 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Xsaggy's dumpster</title>
+<meta name="personal project. I'll pos random things here" content="pster for random stuff. A welcome screen with halftone dots and green dotted corners, then posts below.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;700&display=swap">
+<style>
+:root{--bg:#000;--top:#151515;--mid:#282828;--dot:#404040;--fg:#fff;--dim:#a8a8a8;--green:#009a0a;color-scheme:dark}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--fg);font:400 1rem/1.6 "Noto Sans",system-ui,sans-serif}
+.wrap{max-width:640px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.hero{min-height:640px;height:92svh;display:flex;flex-direction:column;background:linear-gradient(var(--mid) 45%,var(--bg))}
+.banner{position:relative;height:36%;margin:10px;border-radius:28px;overflow:hidden;margin:10px;border-radius:28px;overflow:hidden;background:var(--top)}
+canvas{position:absolute;inset:0;width:100%;height:100%}
+.banner p{position:relative;margin:0;padding:28px max(24px,6vw);font-weight:700;font-size:clamp(1.8rem,7vw,3rem);line-height:1.35}
+.corner{position:absolute;width:30%;height:58%;border:0 dotted var(--green);pointer-events:none}
+.tr{top:8px;right:8px;border-top-right-radius:22px;border-top-right-radius:22px;border-top-width:6px;border-right-width:6px}
+.bl{bottom:8px;left:8px;border-bottom-left-radius:22px;border-bottom-left-radius:22px;border-bottom-width:6px;border-left-width:6px}
+h1{margin:0;padding-block:2.2rem;font-size:clamp(2.6rem,11vw,4.6rem);line-height:1.25}
+h1 span{display:block}
+.more{margin:auto auto 0;padding-bottom:20px;text-align:center;color:var(--fg);text-decoration:none;transition:opacity .25s,visibility .25s}
+.more.gone{opacity:0;visibility:hidden}
+.more b{display:block;font-weight:400;font-size:2rem;line-height:1}
+main{padding-block:3rem}
+article{padding-block:1.5rem;border-bottom:4px dotted var(--green)}
+h2{margin:0;font-size:1.5rem}
+article p{margin:.4rem 0 0;color:var(--dim)}
+img{max-width:100%}
+a:focus-visible{outline:2px solid var(--green);outline-offset:4px}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+main a { display:block; margin-bottom:25px; }
+main a img {display:block; width:100%; }
+  main.wrap { margin-left:0; padding-left:8; }
+</style>
+
+<header class="hero">
+  <div class="banner">
+    <canvas id="halftone" aria-hidden="true"></canvas>
+    <i class="corner tr"></i><i class="corner bl"></i>
+    <p>Welcome<br>Take a look.</p>
+  </div>
+  <div class="wrap"><h1><span>Yeah.</span>This is Xsaggy's dumpster</h1></div>
+  <a class="more" href="#stuff">Slide for more<b>↓</b></a>
+</header>
+
+ <main class="wrap" id="stuff">
+   
+  <a href="Archive.html">
+    <img src="Photos.png" alt="Xsaggy here! the image didn't load, try refreshing the page">
+  </a>
+  <a href="Xsaggy's journal.html">
+    <img src="Journal.png" alt="Xsaggy here! the image didn't load, try refreshing the page">
+  </a>
+  <a href="Links.html">
+    <img src="Links.png" alt="Xsaggy here! the image didnt load, try refreshing the page">
+  </a>
+   
+ </main>
+  
+<script>
+const c=document.getElementById('halftone');
+function draw(){
+  const r=c.getBoundingClientRect(),s=devicePixelRatio||1,x=c.getContext('2d');
+  c.width=r.width*s;c.height=r.height*s;x.scale(s,s);
+  const css=getComputedStyle(document.documentElement);
+  x.fillStyle=css.getPropertyValue('--dot');
+  const g=9;
+  for(let j=0,y=0;y<r.height+g;j++,y+=g){
+    const t=Math.max(0,(y/r.height-.25)/.75);
+    for(let px=(j%2)*g;px<r.width+g;px+=g*2){
+      x.beginPath();x.arc(px,y,t*g*.95,0,7);x.fill();
+    }
+  }
+  x.fillStyle=css.getPropertyValue('--bg');
+  for(let y=20;y<r.height;y+=48)for(let px=24;px<r.width;px+=48){x.beginPath();x.arc(px,y,4.5,0,7);x.fill();}
+}
+new ResizeObserver(draw).observe(c);
+const more=document.querySelector('.more');
+const fade=()=>more.classList.toggle('gone',scrollY>20);
+addEventListener('scroll',fade,{passive:true});fade();
+</script>
+
+</body></html>
