@@ -65,8 +65,7 @@ function add(parent, tag, text) {
 }
 
 async function load() {
-  const users = await call("/admin/users");
-  users.sort((a, b) => (b.status === "pending") - (a.status === "pending"));
+  const users = (await call("/admin/users")).filter((user) => user.status === "pending");
   list.replaceChildren();
   if (!users.length) add(list, "p", "No accounts yet.");
   users.forEach((user) => {
