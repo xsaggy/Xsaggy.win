@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Secrets admin</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600&family=Karla:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root { color-scheme: dark; --bg: #000; --paper: #17131d; --ink: #f0e9f7; --seal: #003c0e; --line: #4a4453; }
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 20px; background: var(--bg); color: var(--ink); font: 16px/1.5 Karla, sans-serif; }
+main { width: 100%; max-width: 360px; background: var(--paper); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
+header { background: #fff; color: #17131d; text-align: center; padding: 22px 20px; border-bottom: 2px solid #8a8a8a; }
+h1 { margin: 0; font: 600 2rem Fraunces, serif; }
+.body { padding: 16px 24px 24px; }
+.tabs { display: flex; gap: 20px; }
+.tabs button { background: none; border: 0; border-bottom: 3px solid transparent; color: inherit; font: inherit; padding: 6px 0; cursor: pointer; }
+.tabs button[aria-pressed="true"] { border-color: var(--seal); font-weight: 700; }
+label { display: block; margin-top: 14px; }
+input { width: 100%; margin-top: 4px; padding: 10px; font: inherit; color: inherit; background: transparent; border: 1px solid var(--line); border-radius: 8px; }
+.go { width: 100%; margin-top: 20px; padding: 12px; font: 700 1rem Karla, sans-serif; background: #fff; color: #003c0e; border: 0; border-radius: 8px; cursor: pointer; }
+.go:disabled { opacity: .6; }
+:focus-visible { outline: 3px solid var(--seal); outline-offset: 2px; }
+[hidden] { display: none; }
+textarea { width: 100%; margin-top: 10px; padding: 10px; font: inherit; color: inherit; background: transparent; border: 1px solid var(--line); border-radius: 8px; }
+article { border-top: 1px solid var(--line); margin-top: 16px; padding-top: 12px; overflow-wrap: anywhere; }
+article button { margin: 8px 8px 0 0; padding: 8px 12px; font: inherit; background: #fff; color: #003c0e; border: 0; border-radius: 8px; cursor: pointer; }
+</style>
+</head>
+<body>
+<main>
+  <header><h1>Admin</h1></header>
+  <div class="body">
+    <form id="form">
+      <label>Admin password<input id="password" type="password" autocomplete="current-password" required></label>
+      <button class="go">Show accounts</button>
+    </form>
+    <p id="msg" role="status"></p>
+    <div id="editor" hidden>
+      <label>Secret page HTML<textarea id="html" rows="14" spellcheck="false" style="font:13px monospace"></textarea></label>
+      <button class="go" id="save" type="button">Save page</button>
+    </div>
+    <div id="list"></div>
+  </div>
+</main>
+<script>
+const API = "https://register-n-login.giambstheo.workers.dev";
+const RANKS = { 1: "Trusted", 2: "Friend", 3: "Favorite" };
+const list = document.getElementById("list");
+const msg = document.getElementById("msg");
+let password = "";
+
+async function call(path, body) {
+  const response = await fetch(API + path, {
+    method: body ? "POST" : "GET",
+    headers: { "Authorization": `Bearer ${password}`, "Content-Type": "application/json" },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.error);
+  return data;
+}
+
+function add(parent, tag, text) {
+  const element = parent.appendChild(document.createElement(tag));
+  element.textContent = text;
+  return element;
+}
+
+async function load() {
+  const users = (await call("/admin/users")).filter((user) => user.status === "pending");
+  list.replaceChildren();
+  if (!users.length) add(list, "p", "No pending accounts.");
+  users.forEach((user) => {
+    const card = add(list, "article", "");
+    add(card, "strong", user.name);
+    add(card, "div", user.email);
+    add(card, "div", user.status === "approved" ? RANKS[user.rank] : user.status);
+    Object.entries(RANKS).forEach(([rank, label]) => {
+      add(card, "button", label).onclick = () => decide(user, Number(rank));
+    });
+    const reason = card.appendChild(document.createElement("textarea"));
+    reason.placeholder = "Reason for rejecting";
+    add(card, "button", "Reject").onclick = () => {
+      if (reason.value.trim()) decide(user, 0, reason.value.trim());
+      else reason.focus();
+    };
+  });
+}
+
+async function decide(user, rank, reason) {
+  try {
+    const result = await call("/admin/decide", { id: user.id, rank, reason });
+    await load();
+    msg.textContent = `${user.name}: ${result.message}`;
+    if (rank === 0 && result.message !== "Rejected and emailed") {
+      const link = add(msg, "a", " Write the email");
+      link.style.color = "inherit";
+      link.href = `mailto:${encodeURIComponent(user.email)}?subject=${encodeURIComponent("Your registration was rejected")}&body=${encodeURIComponent(reason)}`;
+    }
+  } catch (error) {
+    msg.textContent = error.message;
+  }
+}
+
+document.getElementById("form").onsubmit = async (event) => {
+  event.preventDefault();
+  password = document.getElementById("password").value;
+  msg.textContent = "";
+  try {
+    await load();
+    document.getElementById("html").value = (await call("/admin/page")).html;
+    document.getElementById("editor").hidden = false;
+  } catch (error) {
+    document.getElementById("editor").hidden = true;
+    list.replaceChildren();
+    msg.textContent = error.message;
+  }
+};
+
+document.getElementById("save").onclick = async () => {
+  try {
+    msg.textContent = (await call("/admin/page", { html: document.getElementById("html").value })).message;
+  } catch (error) {
+    msg.textContent = error.message;
+  }
+};
+</script>
+</body>
+</html>
